@@ -15,7 +15,8 @@ nav{position:relative;display:flex;justify-content:flex-end;gap:8px;padding:14px
 nav a{white-space:nowrap;padding:10px 12px;text-decoration:none;font-weight:600}
 nav a:hover{text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:2px}
 .title{position:absolute;left:var(--gut);top:clamp(76px,15vh,150px);width:min(40vw,520px);pointer-events:none;will-change:transform}
-.title span{display:block}
+.title span{display:block;position:relative}
+.tm{position:absolute;left:103%;top:0;width:8%}
 .title span:first-child{width:100%}
 .title span:nth-child(2){width:61%;margin-top:4.5%}
 .title .small{width:61%;margin-top:4.5%}
