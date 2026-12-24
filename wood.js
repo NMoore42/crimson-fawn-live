@@ -1,11 +1,11 @@
-// The wood at the top of the page. She can walk. Nothing on the page says so, and that's on purpose.
+// The wood at the top of the page. He can walk. Nothing on the page says so, and that's on purpose.
 {
 const canvas = document.getElementById('wood'), g = canvas.getContext('2d');
 const title = document.querySelector('.title');
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 const CREAM = '#f6e9da', CRIMSON = '#c8193a', SHADE = '#8e1029', DEEP = '#5e0a1c', NIGHT = '#2a0710';
 
-// ---------- the fawn: her face is the studio logo ----------
+// ---------- the fawn: his face is the studio logo ----------
 const P = d => new Path2D(d);
 const EAR = P('M418 402C360 300 250 236 142 262C150 380 250 482 392 486Z'), EAR_IN = P('M386 418C336 346 268 304 196 302C218 374 290 432 380 446Z');
 const FACE = P('M512 296C612 296 690 362 694 468C697 556 650 612 622 682C602 736 574 806 512 806C450 806 422 736 402 682C374 612 327 556 330 468C334 362 412 296 512 296Z');
@@ -23,7 +23,7 @@ function leg(x, y, a, b, c) { // hip, thigh angle, shin angle
   g.lineWidth = 9; g.beginPath(); g.moveTo(kx, ky); g.lineTo(fx, fy); g.stroke();
   g.strokeStyle = NIGHT; g.beginPath(); g.moveTo(kx + (fx - kx) * .86, ky + (fy - ky) * .86); g.lineTo(fx, fy); g.stroke();
 }
-const YOUNG = { coat: CRIMSON, far: SHADE, belly: '#a61430', ear: '#b3122d', spots: true }, GROWN = { coat: '#a5443c', far: '#74242a', belly: '#8a3432', ear: '#93382f' };
+const YOUNG = { coat: CRIMSON, far: SHADE, belly: '#a61430', ear: '#b3122d', spots: true }, GROWN = { coat: '#a5443c', far: '#74242a', belly: '#8a3432', ear: '#93382f', lashes: true }, GIRL = { ...YOUNG, lashes: true };
 function drawFawn(x, y, s, f, t, c = YOUNG) {
   g.save(); g.translate(x, y); g.scale(s, s);
   const run = f.pace, air = f.air, ph = f.stride, breath = Math.sin(t * 1.9) * (1 - run);
@@ -41,7 +41,7 @@ function drawFawn(x, y, s, f, t, c = YOUNG) {
   g.fillStyle = c.far; g.fill(TAIL); g.fillStyle = CREAM; g.fill(TAIL_IN); g.restore();
   g.save(); g.translate(0, -54); g.scale(1, 1 + breath * .012); g.translate(0, 54);
   g.fillStyle = c.coat; g.fill(BODY); g.save(); g.clip(BODY); dot(-4, -46, 74, 21, c.belly); g.restore();
-  // she can bow her head: the neck turns at the shoulder
+  // he can bow his head: the neck turns at the shoulder
   const bow = f.bow || 0, bend = () => { g.translate(30, -85); g.rotate(bow * .8); g.translate(-30, 85); };
   const at = (x, y, k = 1) => { const a = bow * .8 * k, c = Math.cos(a), n = Math.sin(a); x -= 30; y += 85; return `${30 + x * c - y * n} ${-85 + x * n + y * c}`; };
   g.fillStyle = c.coat; g.fill(bow ? P(`M${at(8, -106, 0)}C${at(26, -122, .35)} ${at(32, -138, .9)} ${at(36, -158)}L${at(74, -152)}C${at(74, -122)} ${at(66, -92, .5)} ${at(48, -66, 0)}Z`) : NECK);
@@ -63,7 +63,8 @@ function drawFawn(x, y, s, f, t, c = YOUNG) {
   const shut = f.shut || (t % 4.3) < .13;
   for (const ex of [404, 620]) {
     if (shut) { g.strokeStyle = NIGHT; g.lineWidth = 15; g.beginPath(); g.moveTo(ex - 32, 530); g.quadraticCurveTo(ex, 552, ex + 32, 530); g.stroke(); }
-    else { dot(ex, 532, 36, 44, NIGHT); dot(ex + 12 + f.look * 6, 514 + f.lift * 5, 12, 12, CREAM); }
+    if (c.lashes) { const o = ex < 512 ? -1 : 1, y = shut ? 26 : 0; g.strokeStyle = NIGHT; g.lineCap = 'round'; g.lineWidth = 13; g.beginPath(); for (const [a, b, e, h] of [[20, 500, 38, 474], [30, 514, 56, 495], [34, 530, 62, 520]]) { g.moveTo(ex + o * a, b + y); g.lineTo(ex + o * e, h + y); } g.stroke(); }
+    if (!shut) { dot(ex, 532, 36, 44, NIGHT); dot(ex + 12 + f.look * 6, 514 + f.lift * 5, 12, 12, CREAM); }
   }
   if (c.spots) for (const [a, b, r, q] of [[512, 356, 17, 21], [454, 392, 15, 19], [570, 392, 15, 19], [512, 432, 14, 18]]) dot(a, b, r, q, CREAM);
   g.restore();
@@ -156,7 +157,7 @@ function step(d) {
   fawn.pace = Math.min(1, Math.abs(v) / 400); fawn.stride += Math.abs(v) * d * .024;
   if (fall(fawn, d, under())) puff(5, 0);
   fall(small, d); fall(other, d);
-  // the two small ones: one waits, the other runs round to her far side
+  // the two small ones: one waits, the other runs round to his far side
   const run = met && other.x > -206; other.pace = run ? 1 : 0;
   if (run) { other.x = Math.max(-206, other.x - 330 * d); other.stride += 330 * d * .036; if (other.x === -206) other.to = 1; }
   const was = meet; meet = dist === END && !fawn.air ? meet + d : 0;
@@ -207,7 +208,7 @@ function log(x, flip) {
   dot(-58, -21, 13, 25, '#e8a98c'); dot(-58, -21, 8.5, 17, '#c9785f'); dot(-58, -21, 5.5, 11, '#e8a98c'); dot(-58, -21, 2, 4, '#c9785f');
   g.restore();
 }
-function owl(t) { // on a broken trunk, watching her go by
+function owl(t) { // on a broken trunk, watching him go by
   const x = 3480 - dist; g.save(); g.translate(x, 0);
   shape('#3b0814', 'M-46 6C-26 -30 -28 -160 -25 -232L-12 -218L-3 -246L10 -222L24 -240C24 -150 24 -40 50 6Z');
   line(12, '#3b0814', 14, -150, 58, -186, 72, -226);
@@ -266,7 +267,7 @@ function draw(t) {
   const wood = 1 - ease((dist - SHORE + 900) / 1100); g.globalAlpha = wood;
   if (wood > 0) { slide(layers[0], px); slide(layers[1], px); }
   if (night) { g.globalAlpha = night * .4; g.fillStyle = '#1b0412'; g.fillRect(0, 0, W, ground); }
-  g.globalAlpha = .82 * wood; dot(mx, my, R, R, CREAM); // keep the light behind her clear
+  g.globalAlpha = .82 * wood; dot(mx, my, R, R, CREAM); // keep the light behind him clear
   g.globalAlpha = 1;
   if (dawn > 0) shore(ease((dist - SHORE + 800) / 1000), dist, t);
   if (wood > 0) { g.globalAlpha = wood; slide(layers[2], px); g.globalAlpha = 1; }
@@ -284,7 +285,7 @@ function draw(t) {
     pond(t); mushrooms(t); LOGS.forEach((x, i) => near(x) && log(x, i ? -1 : 1));
     for (const [x, h, l] of GRASS) if (near(x)) { const a = x - dist, sway = l + Math.sin(t * 1.4 + x * .01) * .06; g.strokeStyle = NIGHT; g.lineWidth = 3.4; g.beginPath(); g.moveTo(a, 3); g.quadraticCurveTo(a, -h * .7, a + Math.sin(sway) * h, -Math.cos(sway) * h); g.stroke(); }
     if (near(END)) { const x = END + doe.x - dist; dot(x, 1, 76, 6, '#12020799'); g.save(); g.translate(x, -3); g.scale(-1.1, 1.1); drawFawn(0, 0, 1, { ...doe, look: 0, lift: 0 }, t + 2.2, GROWN); g.restore(); }
-    if (near(END)) for (const [f, at, way] of [[other, other.x, other.to], [small, 206, -1]]) { const x = END + at - dist; dot(x, 5, 48, 5, '#12020799'); g.save(); g.translate(x, f.y + 2); g.scale(way * .64, .64); drawFawn(0, 0, 1, { ...f, look: 0, lift: 0 }, t + (f === small ? 1.7 : 3.1)); g.restore(); }
+    if (near(END)) for (const [f, at, way] of [[other, other.x, other.to], [small, 206, -1]]) { const x = END + at - dist; dot(x, 5, 48, 5, '#12020799'); g.save(); g.translate(x, f.y + 2); g.scale(way * .64, .64); drawFawn(0, 0, 1, { ...f, look: 0, lift: 0 }, t + (f === small ? 1.7 : 3.1), f === small ? GIRL : YOUNG); g.restore(); }
     const fl = under(), sh = Math.max(.3, 1 + (fawn.y - fl) / 260); if (!fl) dot(2, 5, 74 * sh, 7 * sh, '#12020799');
     g.save(); g.scale(Math.abs(face) < .15 ? .15 * facing : face, 1); drawFawn(0, fawn.y + 2, 1, { ...fawn, look: fawn.look * facing * (1 - (fawn.bow || 0)) }, t); g.restore();
     for (const h of hearts) { g.save(); g.globalAlpha = Math.sin(h.t / 1.9 * Math.PI) * .75; g.translate(h.x + Math.sin(h.t * 3) * 4, h.y); g.scale(h.r / 10, h.r / 10); shape('#f0596a', 'M0 9C-16 -2 -10 -13 -4 -10C-1 -9 0 -6 0 -5C0 -6 1 -9 4 -10C10 -13 16 -2 0 9Z'); g.restore(); }
