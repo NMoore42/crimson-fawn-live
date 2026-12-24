@@ -23,7 +23,7 @@ function leg(x, y, a, b, c) { // hip, thigh angle, shin angle
   g.lineWidth = 9; g.beginPath(); g.moveTo(kx, ky); g.lineTo(fx, fy); g.stroke();
   g.strokeStyle = NIGHT; g.beginPath(); g.moveTo(kx + (fx - kx) * .86, ky + (fy - ky) * .86); g.lineTo(fx, fy); g.stroke();
 }
-const YOUNG = { coat: CRIMSON, far: SHADE, belly: '#a61430', ear: '#b3122d', spots: CREAM }, GROWN = { coat: '#a5443c', far: '#74242a', belly: '#8a3432', ear: '#93382f', spots: '#e3b49c', lashes: true }, GIRL = { ...YOUNG, spots: GROWN.spots, lashes: true };
+const YOUNG = { coat: CRIMSON, far: SHADE, belly: '#a61430', ear: '#b3122d', spots: CREAM }, GROWN = { coat: '#a5443c', far: '#74242a', belly: '#8a3432', ear: '#93382f', spots: '#e3b49c', lashes: true }, STAG = { coat: '#9a1231', far: '#64091f', belly: '#7d0d28', ear: '#840e2a', spots: '#cf6f72', antlers: true }, GIRL = { ...YOUNG, spots: GROWN.spots, lashes: true };
 function drawFawn(x, y, s, f, t, c = YOUNG) {
   g.save(); g.translate(x, y); g.scale(s, s);
   const run = f.pace, air = f.air, ph = f.stride, breath = Math.sin(t * 1.9) * (1 - run);
@@ -52,6 +52,12 @@ function drawFawn(x, y, s, f, t, c = YOUNG) {
   const flick = Math.sin(t * .63 + 1) > .965 ? Math.sin(t * 34) * .12 : 0;
   bend(); g.translate(58 + f.look * 3, -172 + breath * 1.3 + (run ? Math.sin(ph * 2 + .8) * 2.5 : 0));
   g.rotate((air ? -.08 : 0) + run * .05 - bow * .68); g.scale(.182, .182); g.translate(-512, -560);
+  if (c.antlers) for (const side of [1, -1]) {
+    g.save(); if (side < 0) { g.translate(1024, 0); g.scale(-1, 1); }
+    g.strokeStyle = '#e0b190'; g.lineCap = g.lineJoin = 'round';
+    for (const [w, d] of [[40, 'M448 330C420 262 330 236 268 164C236 126 218 84 208 36'], [32, 'M208 40C200 0 180-40 146-76'], [30, 'M210 44C222 0 244-40 276-74'], [30, 'M296 192C322 150 344 104 354 44'], [28, 'M262 158C222 146 178 118 146 74']]) { g.lineWidth = w; g.stroke(P(d)); }
+    g.restore();
+  }
   for (const side of [1, -1]) {
     g.save(); if (side < 0) { g.translate(1024, 0); g.scale(-1, 1); }
     g.translate(405, 445); g.rotate((side > 0 ? flick : 0) + (air || run > .5 ? -.32 + Math.sin(ph * 2) * .07 : 0)); g.translate(-405, -445);
@@ -133,8 +139,8 @@ function slide(l, x) { const o = ((x * l.speed) % l.tile + l.tile) % l.tile; for
 
 // ---------- the land, from the clearing to the shore ----------
 const END = 9000, SHORE = 7300;
-const fawn = { y: 0, vy: 0, air: false, stride: 0, pace: 0, look: 0, lift: 0 }, small = { ...fawn }, other = { ...fawn, x: 340, to: -1 }, doe = { ...fawn, x: 280 };
-let dist = 0, v = 0, face = 1, facing = 1, bits = [], aim = [0, 0], frog = 0, met = 0, meet = 0, hearts = [];
+const fawn = { y: 0, vy: 0, air: false, stride: 0, pace: 0, look: 0, lift: 0 }, sister = { ...fawn, x: 190, to: -1 }, doe = { ...fawn, x: 310 }, stag = { ...fawn, x: 458 };
+let dist = 0, v = 0, face = 1, facing = 1, bits = [], aim = [0, 0], frog = 0, met = 0, meet = 0, round = 0, spot = 0, hearts = [];
 const keys = new Set(); let hold = 0, finger = 0;
 const LOGS = [1850, 4150], LOG = 46, REACH = 104; // fallen logs: top height, and how close his feet get
 const under = () => LOGS.some(x => Math.abs(dist - x) < REACH) ? -LOG : 0;
@@ -156,23 +162,24 @@ function step(d) {
   if (dist < -260) { dist = -260; v = 0; } if (dist > END) { dist = END; v = 0; }
   fawn.pace = Math.min(1, Math.abs(v) / 400); fawn.stride += Math.abs(v) * d * .024;
   if (fall(fawn, d, under())) puff(5, 0);
-  fall(small, d); fall(other, d);
-  // the two small ones: one waits, the other runs round to his far side
-  const run = met && other.x > -200; other.pace = run ? 1 : 0;
-  if (run) { other.x = Math.max(-200, other.x - 330 * d); other.stride += 330 * d * .036; if (other.x === -200) other.to = 1; }
+  fall(sister, d);
+  // home: his sister first, then she runs round behind him to make room for the two big ones
   const was = meet; meet = dist === END && !fawn.air ? meet + d : 0;
-  const kiss = meet > .7 && meet < 2.3 ? 1 : meet > 3.1 && meet < 4.7 ? -1 : 0, last = meet > 6.1 && meet < 8;
-  if (meet > 2.6 && meet < 5.2) facing = -1; else if (meet >= 5.2 && meet < 5.4) facing = 1;
-  fawn.bow = clamp((fawn.bow || 0) + (kiss ? d : -d) * 2.6); fawn.shut = kiss && fawn.bow > .85 || last && meet > 6.4;
-  // the doe waits behind them, then comes forward for the last one
-  const nx = meet > 5.4 ? Math.max(208, doe.x - 80 * d) : dist === END ? doe.x : Math.min(280, doe.x + 120 * d);
-  doe.pace = clamp((doe.pace || 0) + (nx < doe.x ? d : -d) * 5, 0, .4); doe.stride += Math.abs(nx - doe.x) * .05; doe.x = nx; doe.shut = last && meet > 6.4;
-  small.shut = kiss > 0 && fawn.shut; other.shut = kiss < 0 && fawn.shut;
-  for (const [at, side] of [[1.2, 1], [1.55, 1], [3.6, -1], [3.95, -1]]) if (was < at && meet >= at) hearts.push({ x: side * (144 + (at * 100 % 3 - 1) * 9), y: -168, r: at % 1 > .5 ? 7 : 9, t: 0 });
-  for (const at of [6.7, 7.1, 7.5]) if (was < at && meet >= at) hearts.push({ x: 104 + (at * 10 % 3 - 1) * 12, y: -232, r: at === 7.1 ? 11 : 8, t: 0 });
+  const during = (a, b) => meet > a && meet < b;
+  if (meet > 2.2) round = 1;
+  const walk = (f, to, speed, gait) => {
+    const go = clamp(to - f.x, -speed * d, speed * d); f.x += go; f.stride += Math.abs(go) * gait;
+    f.pace = clamp(f.pace + (go ? d : -d) * 6, 0, speed > 200 ? 1 : .45); return go;
+  };
+  sister.to = walk(sister, round ? -135 : 190, 330, .03) < 0 ? -1 : round ? 1 : -1;
+  walk(doe, during(3.1, 5.7) ? 284 : during(5.7, 8.7) ? 352 : 310, 75, .035); walk(stag, during(5.7, 8.6) ? 302 : 458, 135, .03);
+  const nod = (f, yes) => { f.bow = clamp((f.bow || 0) + (yes ? d : -d) * 1.9); f.shut = yes && f.bow > .8; };
+  nod(doe, during(3.8, 5.5)); nod(stag, during(6.8, 8.5));
+  sister.shut = !round && during(.6, 2); fawn.shut = sister.shut || doe.shut || stag.shut;
+  for (const [at, x, y] of [[1, 97, -226], [1.4, 97, -226], [4.5, 104, -238], [4.9, 104, -238], [7.5, 70, -262], [7.9, 70, -262], [8.3, 70, -262]]) if (was < at && meet >= at && (at > 2 || !round)) hearts.push({ x: x + (at * 100 % 3 - 1) * 9, y, r: at * 10 % 2 < 1 ? 10 : 8, t: 0 });
   for (const h of hearts) { h.t += d; h.y -= 34 * d; h.x -= v * d; } hearts = hearts.filter(h => h.t < 1.9);
-  if (dist > END - 330 && !met) { met = 1; hop(small, 620); hop(other, 520); }
-  if (dist < END - 1400) { met = 0; other.x = 340; other.to = -1; }
+  if (dist > END - 420 && !met) { met = 1; hop(sister, 620); }
+  if (dist < END - 1400) { met = round = 0; sister.x = 190; }
   if (Math.abs(dist - 2540) < 150 && !frog) frog = .001;
   if (frog) frog = Math.abs(dist - 2540) > 1500 ? 0 : frog + d;
   for (const b of bits) { b.x += b.vx * d - v * d; b.y += b.vy * d; b.vy += 700 * d; b.a += b.s * d; b.t -= d; }
@@ -247,7 +254,7 @@ function shore(k, sea, t) { // the lake, the pier and the light
   const top = ground - 92 * S;
   g.save(); g.globalAlpha = k; const w = g.createLinearGradient(0, top, 0, ground); w.addColorStop(0, '#f3937a'); w.addColorStop(1, '#a3223c'); g.fillStyle = w; g.fillRect(0, top, W, ground - top + 4);
   for (let i = 0; i < 26; i++) { const y = top + (i % 9 + .6) / 9 * (ground - top), l = (12 + i * 17 % 60) * S * (.5 + (i % 9) / 9), x = home + 14 * S + Math.sin(i * 91.7) * (40 + (i % 9) * 34) * S + Math.sin(t * .8 + i) * 8 * S; line(2.4 * S, i % 3 ? '#ffd9b8' : CREAM, x - l, y, x + l, y); }
-  g.translate(home + (END + 260 - sea) * .45 * S + (W > 820 ? 185 : 70) * S, top + 26 * S); g.scale(S * .8, S * .8);
+  g.translate(home + (END + 260 - sea) * .45 * S + (W > 820 ? 190 : 118) * S, top + 26 * S); g.scale(S * .8, S * .8);
   g.save(); g.globalAlpha = k * (.2 + Math.sin(t * 1.1) * .13); const b = g.createLinearGradient(0, 0, -1100, 0); b.addColorStop(0, '#fff3df'); b.addColorStop(1, '#fff3df00'); shape(b, 'M0 -214L-1100 -356L-1100 -112Z'); g.restore();
   shape(DEEP, 'M-150 0L1400 0L1400 20L-150 20Z'); for (let i = -130; i < 1400; i += 62) line(9, DEEP, i, 14, i, 44);
   shape(CRIMSON, 'M-34 0L-23 -186L23 -186L34 0Z'); shape(CREAM, 'M-30 -62L-26.5 -122L26.5 -122L30 -62Z'); shape(NIGHT, 'M-34 -186L34 -186L34 -196L-34 -196Z M-24 -232L0 -256L24 -232Z'); shape('#ffe9c4', 'M-17 -196L17 -196L17 -232L-17 -232Z'); line(3, NIGHT, 0, -196, 0, -232); shape(NIGHT, 'M-8 0L-8 -26C-8 -36 8 -36 8 -26L8 0Z');
@@ -261,6 +268,8 @@ function draw(t) {
   g.fillStyle = sky; g.fillRect(0, 0, W, H);
   if (night > 0) for (let i = 0; i < 70; i++) { g.globalAlpha = night * (.35 + .35 * Math.sin(t * 1.2 + i * 1.7)); dot((i * 197.3) % W, (i * 83.1) % (ground * .62), 1 + i % 3 * .5, 1 + i % 3 * .5, '#ffe3c4'); }
   g.globalAlpha = 1;
+  const all = ease((dist - END + 1300) / 1150), fit = 1 - (1 - Math.min(1, W / S / 850, (ground - 66) / S / 450)) * all;
+  spot = home + ((W > 820 ? W * .54 : W * .5) - 172 * fit * S - home) * all;
   const R = 196 * S, mx = home + 14 * S, my = ground - (150 - dawn * 62) * S;
   dot(mx, my, R * 1.32, R * 1.32, '#ff9d7a22'); dot(mx, my, R * 1.14, R * 1.14, '#ffc09a33'); dot(mx, my, R, R, CREAM);
   g.globalAlpha = 1 - dawn; dot(mx - R * .42, my - R * .5, R * .13, R * .11, '#ecd6c1'); dot(mx + R * .5, my - R * .3, R * .08, R * .07, '#ecd6c1'); dot(mx - R * .68, my + R * .05, R * .07, R * .08, '#ecd6c1');
@@ -271,9 +280,9 @@ function draw(t) {
   g.globalAlpha = 1;
   if (dawn > 0) shore(ease((dist - SHORE + 800) / 1000), dist, t);
   if (wood > 0) { g.globalAlpha = wood; slide(layers[2], px); g.globalAlpha = 1; }
-  const here = fn => { g.save(); g.translate(home, ground); g.scale(S, S); fn(); g.restore(); };
+  const here = fn => { g.save(); g.translate(spot, ground); g.scale(S, S); fn(); g.restore(); };
   here(() => { cabin(t); birches(); if (near(3480)) owl(t); });
-  slide(layers[3], px);
+  slide(layers[3], px + home - spot);
   const flies = 16 + Math.round(26 * clamp(1 - Math.abs(dist - 5900) / 1300));
   for (let i = 0; i < flies; i++) {
     const a = i * 137.5, x = ((a * 7.3 + Math.sin(t * .3 + i) * 40 - px * .5) % (W + 40) + W + 40) % (W + 40) - 20, y = ground * (.35 + (i * 37 % 60) / 100) + Math.sin(t * .7 + i * 2) * 14;
@@ -281,17 +290,18 @@ function draw(t) {
   }
   g.globalAlpha = 1;
   here(() => {
-    const fit = 1 - (1 - clamp((W - home) / S / 350)) * ease((dist - END + 900) / 700); g.scale(fit, fit); // narrow screens: step back so all of them fit
+    g.scale(fit, fit);
     pond(t); mushrooms(t); LOGS.forEach((x, i) => near(x) && log(x, i ? -1 : 1));
     for (const [x, h, l] of GRASS) if (near(x)) { const a = x - dist, sway = l + Math.sin(t * 1.4 + x * .01) * .06; g.strokeStyle = NIGHT; g.lineWidth = 3.4; g.beginPath(); g.moveTo(a, 3); g.quadraticCurveTo(a, -h * .7, a + Math.sin(sway) * h, -Math.cos(sway) * h); g.stroke(); }
-    if (near(END)) { const x = END + doe.x - dist; dot(x, 2, 64, 6, '#12020799'); g.save(); g.translate(x, -3); g.scale(-.9, .9); drawFawn(0, 0, 1, { ...doe, look: 0, lift: 0 }, t + 2.2, GROWN); g.restore(); }
-    if (near(END)) for (const [f, at, way] of [[other, other.x, other.to], [small, 200, -1]]) { const x = END + at - dist; dot(x, 5, 41, 5, '#12020799'); g.save(); g.translate(x, f.y + 2); g.scale(way * .55, .55); drawFawn(0, 0, 1, { ...f, look: 0, lift: 0 }, t + (f === small ? 1.7 : 3.1), f === small ? GIRL : YOUNG); g.restore(); }
+    if (near(END)) for (const [f, k, way, c, u] of [[stag, 1.5, -1, STAG, .9], [doe, 1.4, -1, GROWN, 2.2], [sister, .92, sister.to, GIRL, 1.7]]) {
+      const x = END + f.x - dist; dot(x, 4, 72 * k, 6, '#12020799'); g.save(); g.translate(x, f.y + 1); g.scale(way * k, k); drawFawn(0, 0, 1, { ...f, look: 0, lift: 0 }, t + u, c); g.restore();
+    }
     const fl = under(), sh = Math.max(.3, 1 + (fawn.y - fl) / 260); if (!fl) dot(2, 5, 74 * sh, 7 * sh, '#12020799');
     g.save(); g.scale(Math.abs(face) < .15 ? .15 * facing : face, 1); drawFawn(0, fawn.y + 2, 1, { ...fawn, look: fawn.look * facing * (1 - (fawn.bow || 0)) }, t); g.restore();
     for (const h of hearts) { g.save(); g.globalAlpha = Math.sin(h.t / 1.9 * Math.PI) * .75; g.translate(h.x + Math.sin(h.t * 3) * 4, h.y); g.scale(h.r / 10, h.r / 10); shape('#f0596a', 'M0 9C-16 -2 -10 -13 -4 -10C-1 -9 0 -6 0 -5C0 -6 1 -9 4 -10C10 -13 16 -2 0 9Z'); g.restore(); }
     for (const b of bits) { g.save(); g.translate(b.x, b.y); g.rotate(b.a); dot(0, 0, 7, 3.2, b.s > 0 ? '#ff8a78' : CREAM); g.restore(); }
   });
-  slide(layers[4], px);
+  slide(layers[4], px + home - spot);
   title.style.transform = `translateX(${-Math.min(px, W)}px)`; // the words are part of the clearing
 }
 
@@ -302,7 +312,7 @@ function frame(ms) {
   fawn.look += (aim[0] - fawn.look) * .08; fawn.lift += (aim[1] - fawn.lift) * .08;
   draw(still.matches && !v && !fawn.air ? 2 : t); wake();
 }
-function wake() { if (!raf && seen && !document.hidden && (!still.matches || heading() || v || fawn.air || small.air || other.pace || (dist === END && meet < 10) || hearts.length || bits.length)) raf = requestAnimationFrame(frame); }
+function wake() { if (!raf && seen && !document.hidden && (!still.matches || heading() || v || fawn.air || sister.air || sister.pace || doe.pace || stag.pace || (dist === END && meet < 12) || hearts.length || bits.length)) raf = requestAnimationFrame(frame); }
 function rest() { keys.clear(); hold = 0; }
 
 const KEY = { ArrowRight: 'r', d: 'r', D: 'r', ArrowLeft: 'l', a: 'l', A: 'l' };
@@ -313,13 +323,13 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => keys.delete(KEY[e.key]));
 canvas.addEventListener('pointerdown', e => {
-  if (e.button) return; const x = e.clientX - canvas.getBoundingClientRect().left - home;
+  if (e.button) return; const x = e.clientX - canvas.getBoundingClientRect().left - spot;
   if (Math.abs(x) < 80 * S) hop(fawn, 820); else { if (stuck()) hop(fawn, 820); hold = Math.sign(x); finger = e.pointerId; } wake();
 });
 for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (e.pointerId === finger) hold = 0; });
 canvas.addEventListener('contextmenu', e => { if (hold) e.preventDefault(); });
 addEventListener('blur', rest);
-addEventListener('pointermove', e => { const b = canvas.getBoundingClientRect(); aim = [clamp((e.clientX - b.left - home) / 400, -1), clamp((e.clientY - b.top - ground + 170 * S) / 300, -1)]; });
+addEventListener('pointermove', e => { const b = canvas.getBoundingClientRect(); aim = [clamp((e.clientX - b.left - spot) / 400, -1), clamp((e.clientY - b.top - ground + 170 * S) / 300, -1)]; });
 document.addEventListener('visibilitychange', () => { rest(); wake(); }); still.addEventListener('change', wake);
 new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (!seen) rest(); wake(); }).observe(canvas);
 new ResizeObserver(() => { paint(); draw(2); wake(); }).observe(canvas);
