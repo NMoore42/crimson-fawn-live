@@ -23,7 +23,7 @@ function leg(x, y, a, b, c) { // hip, thigh angle, shin angle
   g.lineWidth = 9; g.beginPath(); g.moveTo(kx, ky); g.lineTo(fx, fy); g.stroke();
   g.strokeStyle = NIGHT; g.beginPath(); g.moveTo(kx + (fx - kx) * .86, ky + (fy - ky) * .86); g.lineTo(fx, fy); g.stroke();
 }
-const YOUNG = { coat: CRIMSON, far: SHADE, belly: '#a61430', ear: '#b3122d', spots: CREAM }, GROWN = { coat: '#a5443c', far: '#74242a', belly: '#8a3432', ear: '#93382f', spots: '#e3b49c', lashes: true }, GIRL = { ...YOUNG, lashes: true };
+const YOUNG = { coat: CRIMSON, far: SHADE, belly: '#a61430', ear: '#b3122d', spots: CREAM }, GROWN = { coat: '#a5443c', far: '#74242a', belly: '#8a3432', ear: '#93382f', spots: '#e3b49c', lashes: true }, GIRL = { ...YOUNG, spots: GROWN.spots, lashes: true };
 function drawFawn(x, y, s, f, t, c = YOUNG) {
   g.save(); g.translate(x, y); g.scale(s, s);
   const run = f.pace, air = f.air, ph = f.stride, breath = Math.sin(t * 1.9) * (1 - run);
